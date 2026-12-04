@@ -1,0 +1,42 @@
+# --- music & video are NEVER shipped in this repo (bring your own on the SD card) ---
+media/
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.opus
+*.mp4
+*.mkv
+*.webm
+*.avi
+*.mov
+# NOTE: tr-intro-cardputerzero.wav and tr-static-cardputerzero.wav are short boot
+# sound-effects the OS plays at runtime (not music/video) and are kept on purpose.
+
+# --- python / build cruft ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- scratch / working files ---
+_scratch/
+_to_delete/
+*.bak
+*.bak.py
+*.pre-os.py
+*.at
+*-tmp.*
+*.tmp
+
+# --- local device / packaging artifacts ---
+_repo-staging.tar.gz
+*.img
+*.img.xz
+*.sha256
+
+# --- editor / OS ---
+.DS_Store
+Thumbs.db
+*.swp
