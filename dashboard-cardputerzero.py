@@ -294,6 +294,8 @@ PAGE = r"""
   <span class="pill" id="stat">loading…</span>
   <span class="pill" id="themepill">theme: {{active}}</span>
   <label class="pill" style="cursor:pointer;margin-left:auto"><input type="checkbox" id="confirmchk" checked style="vertical-align:middle"> confirm commands</label>
+  <button class="btn" id="startstack" onclick="startStack()" title="Start the Tunnel R.A.T. stack (WiFi AP + DHCP + dashboard)" style="border-color:#44cc44;color:#66dd66;font-weight:bold">&#9654; START&nbsp;AP</button>
+  <button class="btn" id="stopall" onclick="stopAll()" title="Stop ALL Tunnel R.A.T. activity and return to Gh0st OS" style="border-color:#ff4444;color:#ff6666;font-weight:bold">&#9632; STOP&nbsp;ALL</button>
   <span><a href="{{url_for('logout')}}">logout</a></span>
 </header>
 <nav id="nav"></nav>
@@ -497,6 +499,18 @@ async function pgpDecrypt(){if(!_pgpLoaded){pgpSt('pgp-status','Library still lo
     document.getElementById('pgp-out').value=data;pgpSt('pgp-status','Decrypted.',true);
   }catch(e){pgpSt('pgp-status','Error: '+e.message+' (wrong passphrase or key?)');}}
 
+async function startStack(){
+  if(!confirm('Start the Tunnel R.A.T. stack?\n\nThis brings up the WiFi AP + DHCP (claims wlan0) and the dashboard service. If you are connected over a different network this is safe; if wlan0 is your current uplink it will switch to AP mode.'))return;
+  P('starting stack…');
+  try{const r=await fetch('/api/start-stack',{method:'POST'});P(await r.text());}
+  catch(e){P('start request failed: '+e);}
+}
+async function stopAll(){
+  if(!confirm('STOP ALL Tunnel R.A.T. activity and return to Gh0st OS?\n\nThis stops every service and tool, drops the WiFi AP, reverts network changes, and shuts the dashboard down — so this page will stop responding.'))return;
+  P('stopping everything — returning to Gh0st OS…');
+  try{const r=await fetch('/api/stop-all',{method:'POST'});P(await r.text());}
+  catch(e){P('The dashboard went down as part of the stop — that is expected.\nThe CardputerZero is back on Gh0st OS.');}
+}
 async function stat(){const r=await fetch('/api/status');const j=await r.json();document.getElementById('stat').textContent=j.summary;}
 stat();setInterval(stat,5000);
 </script>
@@ -539,6 +553,55 @@ def index():
         th=THEMES[act], active=act, themes_json=json.dumps(THEMES),
         sections_json=json.dumps({k: [[l, (a or {})] for l, a in v]
                                   for k, v in SECTIONS.items()}))
+
+# --- Start stack / Stop all (Gh0st launcher web twins) ----------------------
+@app.route("/api/start-stack", methods=["POST"])
+@login_required
+def api_start_stack():
+    # Web twin of the launcher's start step: bring up the AP + DHCP + dashboard.
+    # Starting services doesn't stop this dashboard, so it's safe to run inline
+    # and return the real output. The dashboard already runs as root (User=root).
+    script = INSTALL_DIR / "tr-stack-start.sh"
+    if not script.exists():
+        return ("[tr-stack-start.sh not installed yet — run "
+                "install-gh0st-launcher.sh on the device.]", 404)
+    out = run_capture(["/usr/bin/env", "bash", str(script), "--with-ap"], timeout=60)
+    status = run_capture(["systemctl", "is-active",
+                          "tunnel-rat-ap", "hostapd", "dnsmasq",
+                          "tunnel-rat-dashboard"], timeout=10)
+    return (f"{out}\n\nservice state (tunnel-rat-ap / hostapd / dnsmasq / "
+            f"dashboard):\n{status}")
+
+@app.route("/api/stop-all", methods=["POST"])
+@login_required
+def api_stop_all():
+    # The web twin of the Gh0st OS "Stop Tunnel R.A.T." icon: run the same
+    # teardown the launcher fires on close. The dashboard already runs as root
+    # (User=root), so no sudo is needed here.
+    script = INSTALL_DIR / "tr-stop-all.sh"
+    if not script.exists():
+        return ("[tr-stop-all.sh not installed yet — run "
+                "install-gh0st-launcher.sh on the device to add the Gh0st OS "
+                "launcher + stop-all.]", 404)
+    base = ["/usr/bin/env", "bash", str(script)]
+    try:
+        # Launch as a transient systemd unit so the teardown runs OUTSIDE this
+        # dashboard's cgroup. Otherwise `systemctl stop tunnel-rat-dashboard`
+        # (an early step of the teardown) would kill the teardown along with it.
+        subprocess.Popen(["systemd-run", "--quiet", "--collect", *base],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except FileNotFoundError:
+        # No systemd-run — fall back to a detached session (teardown stops the
+        # dashboard last, so this still completes in practice).
+        subprocess.Popen(base, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception as e:
+        return (f"[could not launch stop-all: {e}]", 500)
+    return ("Stopping ALL Tunnel R.A.T. activity — services, tools, radios and "
+            "network changes.\n\nThe dashboard and WiFi AP go down as part of "
+            "this, so this page will stop responding in a few seconds. That is "
+            "expected: the CardputerZero is back on Gh0st OS.")
 
 # --- Themes -----------------------------------------------------------------
 @app.route("/api/theme", methods=["POST"])
