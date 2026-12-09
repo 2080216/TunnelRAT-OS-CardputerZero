@@ -30,8 +30,8 @@ radio settings.
 ## Install on the CardputerZero
 
 ```bash
-git clone https://github.com/2080216/ghostscan.git
-cd ghostscan
+git clone -b ghostscan https://github.com/2080216/TunnelRAT-OS-CardputerZero.git
+cd TunnelRAT-OS-CardputerZero/ghostscan
 sudo bash install.sh --user pager
 ```
 
