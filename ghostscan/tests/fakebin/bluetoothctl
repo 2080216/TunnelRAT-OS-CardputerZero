@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$*" in
+  show) printf 'Controller DC:A6:32:00:00:01 (public)\n\tPowered: %s\n' "${FAKE_BT_POWER:-yes}" ;;
+  *"scan on"*) printf 'Discovery started\n[CHG] Controller DC:A6:32:00:00:01 Discovering: yes\n[NEW] Device 4C:87:5D:12:34:56 JBL Flip 5\n[NEW] Device 7A:1B:2C:3D:4E:5F 7A-1B-2C-3D-4E-5F\n[CHG] Device 7A:1B:2C:3D:4E:5F RSSI: 0xffffffb5 (-75)\n' ;;
+  devices) printf 'Device 4C:87:5D:12:34:56 JBL Flip 5\nDevice 7A:1B:2C:3D:4E:5F 7A-1B-2C-3D-4E-5F\nDevice 00:1A:7D:DA:71:13 Old Headset\n' ;;
+  "info 4C:87:5D:12:34:56") printf 'Device 4C:87:5D:12:34:56 (public)\n\tName: JBL Flip 5\n\tAlias: JBL Flip 5\n\tClass: 0x00240414\n\tIcon: audio-card\n\tPaired: no\n\tRSSI: -58\n\tUUID: Audio Sink                (0000110b-0000-1000-8000-00805f9b34fb)\n' ;;
+  "info 7A:1B:2C:3D:4E:5F") printf 'Device 7A:1B:2C:3D:4E:5F (random)\n\tAlias: 7A-1B-2C-3D-4E-5F\n\tPaired: no\n\tRSSI: 0xffffffb5 (-75)\n\tManufacturerData.Key: 0x004c (76)\n' ;;
+  "info 00:1A:7D:DA:71:13") printf 'Device 00:1A:7D:DA:71:13 (public)\n\tName: Old Headset\n\tPaired: no\n' ;;
+esac

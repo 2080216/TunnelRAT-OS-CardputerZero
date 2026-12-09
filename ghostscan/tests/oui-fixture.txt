@@ -1,0 +1,6 @@
+F0-9F-C2   (hex)		Ubiquiti Inc
+3C-22-FB   (hex)		Apple, Inc.
+DC-A6-32   (hex)		Raspberry Pi Trading Ltd
+B8-27-EB   (hex)		Raspberry Pi Foundation
+4C-87-5D   (hex)		Bose Corporation
+00-11-22   (hex)		CIMSYS Inc

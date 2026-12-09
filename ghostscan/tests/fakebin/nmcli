@@ -1,0 +1,10 @@
+#!/bin/sh
+case "$*" in
+  *general*) [ -n "$FAKE_NO_NM" ] && exit 8; echo running ;;
+  *"wifi list"*) cat <<'N'
+F0\:9F\:C2\:AA\:BB\:01:HomeNet:6:2437 MHz:92:WPA2 WPA3:wlan0:*
+3C\:22\:FB\:99\:88\:77:Neighbor\:5G:36:5180 MHz:40:WPA2:wlan0: 
+00\:11\:22\:33\:44\:55::149:5745 MHz:22::wlan0: 
+N
+  ;;
+esac
